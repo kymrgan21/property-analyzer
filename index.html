@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1a1a1a">
+  <title>Property Analyzer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a1a;
+      color: #e0e0e0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 32px;
+      font-size: 1.8rem;
+      color: #fff;
+    }
+
+    /* --- INPUTS --- */
+    .inputs-section {
+      max-width: 1000px;
+      margin: 0 auto 40px;
+      background: #242424;
+      border-radius: 12px;
+      padding: 28px;
+      border: 1px solid #333;
+    }
+
+    .inputs-section h2 {
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+      color: #f0a030;
+      border-bottom: 2px solid #f0a030;
+      padding-bottom: 8px;
+      display: inline-block;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .input-group label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #999;
+      margin-bottom: 4px;
+    }
+
+    .input-group input, .input-group select {
+      background: #1a1a1a;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 16px; /* Prevents iOS zoom on focus */
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #f0a030;
+    }
+
+    /* Slider styling */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      grid-column: span 2;
+    }
+
+    .slider-group label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #999;
+      margin-bottom: 4px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #444;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .slider-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f0a030;
+      cursor: pointer;
+    }
+
+    .slider-value {
+      min-width: 60px;
+      text-align: right;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    /* --- KPI CARDS --- */
+    .kpi-section {
+      max-width: 1000px;
+      margin: 0 auto 40px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-card {
+      background: #242424;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+
+    .kpi-card .kpi-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #999;
+      margin-bottom: 4px;
+    }
+
+    .kpi-card .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .kpi-card .kpi-sub {
+      font-size: 0.7rem;
+      color: #777;
+      margin-top: 2px;
+    }
+
+    .kpi-card.highlight {
+      border-color: #f0a030;
+    }
+
+    .kpi-card.highlight .kpi-label { color: #f0a030; }
+    .kpi-card.highlight .kpi-value { color: #f0a030; }
+
+    .kpi-value.negative { color: #e05050 !important; }
+    .kpi-value.positive { color: #50c878 !important; }
+
+    /* --- TOOLTIPS --- */
+    .has-tooltip {
+      position: relative;
+      cursor: help;
+    }
+
+    .has-tooltip .tooltip {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111;
+      border: 1px solid #f0a030;
+      border-radius: 6px;
+      padding: 10px 14px;
+      width: 260px;
+      font-size: 0.75rem;
+      color: #ccc;
+      line-height: 1.5;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .has-tooltip .tooltip strong {
+      color: #f0a030;
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.8rem;
+    }
+
+    .has-tooltip .tooltip .formula {
+      color: #fff;
+      font-family: monospace;
+      background: #1a1a1a;
+      padding: 4px 6px;
+      border-radius: 4px;
+      display: block;
+      margin: 4px 0;
+      font-size: 0.72rem;
+    }
+
+    .has-tooltip:hover .tooltip {
+      display: block;
+    }
+
+    /* Keep tooltip on screen if near edges */
+    .has-tooltip:first-child .tooltip {
+      left: 0;
+      transform: none;
+    }
+
+    .has-tooltip:last-child .tooltip {
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+
+    /* --- TABLES --- */
+    .table-section {
+      max-width: 1000px;
+      margin: 0 auto 40px;
+      background: #242424;
+      border-radius: 12px;
+      padding: 28px;
+      border: 1px solid #333;
+    }
+
+    .table-section h2 {
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+      color: #f0a030;
+      border-bottom: 2px solid #f0a030;
+      padding-bottom: 8px;
+      display: inline-block;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    table th {
+      text-align: right;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #999;
+      padding: 8px 0;
+      border-bottom: 1px solid #333;
+    }
+
+    table th:first-child { text-align: left; }
+
+    table td {
+      padding: 8px 0;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    table td:not(:first-child) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table td:first-child { color: #ccc; }
+    tr.bold-row td { font-weight: 700; color: #fff; }
+    tr.subtotal td { border-top: 1px solid #444; font-weight: 700; color: #fff; }
+    td.negative { color: #e05050; }
+    td.positive { color: #50c878; }
+    .indent td:first-child { padding-left: 20px; }
+    .summary-table td:last-child { font-weight: 600; color: #fff; }
+
+    .table-footnote {
+      font-size: 0.72rem;
+      color: #666;
+      margin-top: 12px;
+      font-style: italic;
+    }
+
+    /* Toggle switch */
+    .toggle-section {
+      max-width: 1000px;
+      margin: 0 auto 40px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #444;
+      border-radius: 26px;
+      transition: 0.3s;
+    }
+
+    .toggle-slider:before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #ccc;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background: #f0a030;
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(22px);
+      background: #fff;
+    }
+
+    .toggle-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #ccc;
+    }
+
+    .brrrr-section {
+      display: none;
+    }
+
+    .brrrr-section.active {
+      display: block;
+    }
+
+    /* Reno breakdown */
+    .reno-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .reno-row {
+      display: grid;
+      grid-template-columns: 1fr 140px 32px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .reno-row input[type="text"],
+    .reno-row input[type="number"] {
+      background: #1a1a1a;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    .reno-row input:focus {
+      outline: none;
+      border-color: #f0a030;
+    }
+
+    .reno-remove {
+      background: none;
+      border: none;
+      color: #666;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+    }
+
+    .reno-remove:hover { color: #e05050; }
+
+    .reno-add-btn {
+      background: #333;
+      border: 1px solid #555;
+      color: #ccc;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      margin-right: 12px;
+    }
+
+    .reno-add-btn:hover { background: #444; color: #fff; }
+
+    .reno-total {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f0a030;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 12px; }
+      h1 { font-size: 1.4rem; margin-bottom: 20px; }
+
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .input-grid { grid-template-columns: 1fr; }
+      .reno-row { grid-template-columns: 1fr 100px 32px; }
+
+      .inputs-section { padding: 16px; margin-bottom: 24px; }
+      .kpi-section { margin-bottom: 24px; }
+      .table-section { padding: 16px; margin-bottom: 24px; }
+
+      .kpi-card { padding: 12px 14px; }
+      .kpi-card .kpi-value { font-size: 1.3rem; }
+      .kpi-card .kpi-label { font-size: 0.65rem; }
+
+      .input-group input, .input-group select {
+        padding: 12px;
+        font-size: 1rem;
+      }
+
+      .slider-group { grid-column: span 1; }
+
+      .slider-row input[type="range"] { height: 8px; }
+      .slider-row input[type="range"]::-webkit-slider-thumb {
+        width: 24px;
+        height: 24px;
+      }
+
+      table td { font-size: 0.8rem; padding: 6px 0; }
+      table th { font-size: 0.65rem; }
+
+      .toggle-section { margin-bottom: 24px; }
+
+      /* Tooltip adjustments for mobile */
+      .has-tooltip .tooltip {
+        width: 200px;
+        font-size: 0.7rem;
+        padding: 8px 10px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .kpi-card .kpi-value { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Rental Property Investment Analyzer</h1>
+
+<!-- PROPERTY ADDRESS -->
+<div class="inputs-section">
+  <h2>Property</h2>
+  <div class="input-group" style="max-width: 500px;">
+    <label>Property Address</label>
+    <input type="text" id="propertyAddress" placeholder="123 Main St, City, State ZIP">
+  </div>
+</div>
+
+<!-- INPUTS: PROPERTY & LOAN -->
+<div class="inputs-section">
+  <h2>Loan & Purchase Details</h2>
+  <div class="input-grid">
+    <div class="input-group">
+      <label>Purchase Price ($)</label>
+      <input type="number" id="purchasePrice" value="400000">
+    </div>
+    <div class="input-group">
+      <label>Closing Costs ($)</label>
+      <input type="number" id="closingCosts" value="0">
+    </div>
+    <div class="input-group">
+      <label>Gross Sq Ft</label>
+      <input type="number" id="sqft" value="1548">
+    </div>
+    <div class="input-group">
+      <label>Interest Rate (%)</label>
+      <input type="number" id="interestRate" value="7.0" step="0.125">
+    </div>
+    <div class="input-group">
+      <label>Loan Term (years)</label>
+      <input type="number" id="loanTerm" value="30">
+    </div>
+    <div class="input-group">
+      <label>Annual Appreciation (%)</label>
+      <input type="number" id="appreciationPct" value="3" step="0.5">
+    </div>
+    <div class="input-group">
+      <label>Annual Rent Growth (%)</label>
+      <input type="number" id="rentGrowthPct" value="2" step="0.5">
+    </div>
+  </div>
+  <div style="margin-top: 20px;">
+    <div class="slider-group">
+      <label>Down Payment %</label>
+      <div class="slider-row">
+        <input type="range" id="downPaymentPct" min="0" max="100" step="1" value="25">
+        <span class="slider-value" id="downPctDisplay">25%</span>
+      </div>
+    </div>
+    <div class="slider-group" style="margin-top: 16px;">
+      <label>Projection Year</label>
+      <div class="slider-row">
+        <input type="range" id="projectionYear" min="1" max="30" step="1" value="1">
+        <span class="slider-value" id="yearDisplay">Year 1</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INPUTS: RENOVATION BREAKDOWN -->
+<div class="inputs-section">
+  <h2>Renovation Breakdown</h2>
+  <div class="reno-items" id="renoItems">
+    <div class="reno-row">
+      <input type="text" placeholder="Item (e.g. Kitchen)" value="Kitchen">
+      <input type="number" placeholder="Cost" value="8000">
+      <button class="reno-remove" onclick="removeRenoRow(this)">&times;</button>
+    </div>
+    <div class="reno-row">
+      <input type="text" placeholder="Item (e.g. Bathroom)" value="Bathrooms">
+      <input type="number" placeholder="Cost" value="5000">
+      <button class="reno-remove" onclick="removeRenoRow(this)">&times;</button>
+    </div>
+    <div class="reno-row">
+      <input type="text" placeholder="Item (e.g. Flooring)" value="Flooring">
+      <input type="number" placeholder="Cost" value="4500">
+      <button class="reno-remove" onclick="removeRenoRow(this)">&times;</button>
+    </div>
+    <div class="reno-row">
+      <input type="text" placeholder="Item (e.g. Paint)" value="Paint / Drywall">
+      <input type="number" placeholder="Cost" value="3000">
+      <button class="reno-remove" onclick="removeRenoRow(this)">&times;</button>
+    </div>
+    <div class="reno-row">
+      <input type="text" placeholder="Item (e.g. HVAC)" value="HVAC">
+      <input type="number" placeholder="Cost" value="2711">
+      <button class="reno-remove" onclick="removeRenoRow(this)">&times;</button>
+    </div>
+  </div>
+  <button class="reno-add-btn" onclick="addRenoRow()">+ Add Item</button>
+  <div class="reno-total">Total Renovation: <span id="renoTotal">$23,211</span></div>
+</div>
+
+<!-- INPUTS: INCOME -->
+<div class="inputs-section">
+  <h2>Income</h2>
+  <div class="input-grid">
+    <div class="input-group">
+      <label>Monthly Rent ($)</label>
+      <input type="number" id="monthlyRent" value="2650">
+    </div>
+    <div class="input-group">
+      <label>Expense Reimbursements ($/mo)</label>
+      <input type="number" id="expenseReimburse" value="0">
+    </div>
+    <div class="input-group">
+      <label>Vacancy (%)</label>
+      <input type="number" id="vacancyPct" value="8" step="1">
+    </div>
+  </div>
+</div>
+
+<!-- INPUTS: EXPENSES -->
+<div class="inputs-section">
+  <h2>Operating Expenses</h2>
+  <div class="input-grid">
+    <div class="input-group">
+      <label>Leasing Commission ($/mo)</label>
+      <input type="number" id="leasingCommission" value="110">
+    </div>
+    <div class="input-group">
+      <label>Property Taxes ($/mo)</label>
+      <input type="number" id="propertyTaxes" value="147">
+    </div>
+    <div class="input-group">
+      <label>Insurance ($/mo)</label>
+      <input type="number" id="insurance" value="100">
+    </div>
+    <div class="input-group">
+      <label>HOA Dues ($/mo)</label>
+      <input type="number" id="hoa" value="96">
+    </div>
+    <div class="input-group">
+      <label>Landscaping / Pool ($/mo)</label>
+      <input type="number" id="landscaping" value="0">
+    </div>
+    <div class="input-group">
+      <label>Maintenance Reserve ($/mo)</label>
+      <input type="number" id="maintenance" value="25">
+    </div>
+    <div class="input-group">
+      <label>Management Fee (% of rent)</label>
+      <input type="number" id="managementFeePct" value="4" step="0.5">
+    </div>
+  </div>
+</div>
+
+<!-- BRRRR TOGGLE -->
+<div class="toggle-section">
+  <label class="toggle-switch">
+    <input type="checkbox" id="brrrrToggle">
+    <span class="toggle-slider"></span>
+  </label>
+  <span class="toggle-label">BRRRR Analysis</span>
+</div>
+
+<!-- BRRRR INPUTS -->
+<div class="inputs-section brrrr-section" id="brrrrInputs">
+  <h2>BRRRR — Refinance Assumptions</h2>
+  <div class="input-grid">
+    <div class="input-group">
+      <label>After Repair Value / ARV ($)</label>
+      <input type="number" id="arv" value="500000">
+    </div>
+    <div class="input-group">
+      <label>Refi LTV (%)</label>
+      <input type="number" id="refiLtv" value="75" step="1">
+    </div>
+    <div class="input-group">
+      <label>Refi Interest Rate (%)</label>
+      <input type="number" id="refiRate" value="6.5" step="0.125">
+    </div>
+    <div class="input-group">
+      <label>Refi Loan Term (years)</label>
+      <input type="number" id="refiTerm" value="30">
+    </div>
+  </div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="kpi-section">
+  <div class="kpi-grid">
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Purchase Price</div>
+      <div class="kpi-value" id="kpiPurchasePrice">$400,000</div>
+      <div class="tooltip"><strong>Purchase Price</strong>The agreed contract price for the property. This is your starting basis for all calculations.</div>
+    </div>
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Down Payment</div>
+      <div class="kpi-value" id="kpiDownPayment">$100,000</div>
+      <div class="tooltip"><strong>Down Payment</strong><span class="formula">Purchase Price × Down Payment %</span>The upfront equity you bring to the deal. Higher down payment = lower monthly payment but more cash tied up.</div>
+    </div>
+    <div class="kpi-card highlight has-tooltip">
+      <div class="kpi-label">Total Investment</div>
+      <div class="kpi-value" id="kpiTotalInvestment">$423,211</div>
+      <div class="kpi-sub">Price + one-time fees</div>
+      <div class="tooltip"><strong>Total Investment</strong><span class="formula">Purchase Price + Reno + Closing Costs</span>The all-in cost to acquire and prepare the property for rent. Used as the denominator for Return on Improvements.</div>
+    </div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Gross Income</div>
+      <div class="kpi-value" id="kpiGrossIncome">$29,256</div>
+      <div class="kpi-sub">Annual, after vacancy</div>
+      <div class="tooltip"><strong>Gross Operating Income</strong><span class="formula">(Rent + Reimbursements − Vacancy) × 12</span>Total annual income after accounting for expected vacancy. Rent grows at your Annual Rent Growth % in future years.</div>
+    </div>
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Total Expenses</div>
+      <div class="kpi-value" id="kpiTotalExpenses">$7,004</div>
+      <div class="kpi-sub">Operating, excl. P&I</div>
+      <div class="tooltip"><strong>Total Operating Expenses</strong><span class="formula">Sum of all monthly expenses × 12</span>All operating costs excluding your mortgage payment. Taxes and insurance grow with appreciation in future years.</div>
+    </div>
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Reno Cost</div>
+      <div class="kpi-value" id="kpiRenoCost">$23,211</div>
+      <div class="kpi-sub">One-time / rent-ready</div>
+      <div class="tooltip"><strong>Renovation Cost</strong>Sum of all itemized renovation line items. One-time cost to bring the property to rent-ready condition. Included in Total Investment and Cash Outlay.</div>
+    </div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Net Operating Income</div>
+      <div class="kpi-value" id="kpiNOI">$22,252</div>
+      <div class="kpi-sub">Annual, before debt</div>
+      <div class="tooltip"><strong>Net Operating Income (NOI)</strong><span class="formula">Gross Operating Income − Total Operating Expenses</span>Income after all operating costs but before your mortgage. This is the core profitability metric used for Cap Rate and valuation.</div>
+    </div>
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Revenue After Loan</div>
+      <div class="kpi-value" id="kpiRevenueAfterLoan">($2,002)</div>
+      <div class="kpi-sub">Annual cash flow</div>
+      <div class="tooltip"><strong>Revenue After Loan (Cash Flow)</strong><span class="formula">NOI − Annual Debt Service (P&I)</span>Your actual cash in/out after paying the mortgage. Negative means you're covering the shortfall out of pocket each month.</div>
+    </div>
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">% Return on Improvements</div>
+      <div class="kpi-value" id="kpiROI">5.26%</div>
+      <div class="kpi-sub">NOI / total investment</div>
+      <div class="tooltip"><strong>Return on Improvements</strong><span class="formula">NOI ÷ Total Investment</span>How efficiently your all-in cost generates operating income. Useful for comparing value-add deals against turnkey properties.</div>
+    </div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Cap Rate</div>
+      <div class="kpi-value" id="kpiCapRate">5.56%</div>
+      <div class="kpi-sub">NOI / purchase price</div>
+      <div class="tooltip"><strong>Capitalization Rate</strong><span class="formula">NOI ÷ Purchase Price</span>The return on the property itself, ignoring financing. Used to compare properties and markets. Higher is better. 5–7% is typical for residential rentals in most markets.</div>
+    </div>
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">Cash on Cash</div>
+      <div class="kpi-value" id="kpiCashOnCash">-1.62%</div>
+      <div class="kpi-sub" id="kpiCashOnCashSub">-$167/mo</div>
+      <div class="tooltip"><strong>Cash on Cash Return (CoC)</strong><span class="formula">Annual Cash Flow ÷ Cash Outlay</span>Your actual cash return on the dollars you invested. Does not include appreciation or principal paydown — pure cash in vs. cash out. Most investors target 6–10%+.</div>
+    </div>
+    <div class="kpi-card has-tooltip">
+      <div class="kpi-label">% Return on Invested $'s</div>
+      <div class="kpi-value" id="kpiReturnInvested">0.79%</div>
+      <div class="kpi-sub">Incl. principal paydown + appreciation</div>
+      <div class="tooltip"><strong>Total Return on Invested Capital</strong><span class="formula">(Cash Flow + Principal Paydown + Appreciation $) ÷ Cash Outlay</span>The full picture: cash flow plus the equity you're building through loan paydown and market appreciation. Can be positive even when CoC is negative.</div>
+    </div>
+  </div>
+</div>
+
+<!-- INVESTMENT SUMMARY -->
+<div class="table-section">
+  <h2>Investment Summary</h2>
+  <table class="summary-table">
+    <tbody>
+      <tr><td>Purchase Price (PP)</td><td id="sumPP">$400,000</td></tr>
+      <tr><td>Renovation / One-Time Costs</td><td id="sumReno">$23,211</td></tr>
+      <tr><td>Closing Costs</td><td id="sumClosing">$0</td></tr>
+      <tr><td>Total Investment</td><td id="sumTotalInvest">$423,211</td></tr>
+      <tr><td>Loan Amount</td><td id="sumLoan">$300,000</td></tr>
+      <tr><td>Down Payment</td><td id="sumDown">$100,000</td></tr>
+      <tr><td>Cash Outlay</td><td id="sumCashOutlay">$123,211</td></tr>
+      <tr><td>Price / Gross Sq Ft</td><td id="sumPriceSqFt">$258.37</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- OPERATING DATA -->
+<div class="table-section">
+  <h2>Operating Data</h2>
+  <table id="opTable">
+    <thead>
+      <tr>
+        <th></th>
+        <th>Monthly</th>
+        <th>Annual</th>
+        <th>%</th>
+      </tr>
+    </thead>
+    <tbody id="opBody">
+    </tbody>
+  </table>
+  <p class="table-footnote">% column shows each line as a share of Gross Operating Income; the loan-return rows (Revenue After Loan and Cash on Cash) show return on cash invested.</p>
+</div>
+
+<!-- BRRRR OUTPUT -->
+<div class="table-section brrrr-section" id="brrrrOutput">
+  <h2>BRRRR — Refinance Analysis</h2>
+  <table class="summary-table">
+    <tbody>
+      <tr><td>After Repair Value (ARV)</td><td id="brrrrArv">$500,000</td></tr>
+      <tr><td>New Loan Amount (ARV × LTV%)</td><td id="brrrrNewLoan">$375,000</td></tr>
+      <tr><td>Original Loan Payoff</td><td id="brrrrOrigLoan">$300,000</td></tr>
+      <tr><td>Cash Recouped at Refi</td><td id="brrrrCashBack">$75,000</td></tr>
+      <tr><td>Total Cash Invested (before refi)</td><td id="brrrrCashIn">$123,211</td></tr>
+      <tr><td><strong>Cash Left in Deal</strong></td><td id="brrrrCashLeft"><strong>$48,211</strong></td></tr>
+      <tr><td>Equity Captured</td><td id="brrrrEquity">$76,789</td></tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top: 24px;">
+    <h2 style="font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; color: #f0a030; border-bottom: 2px solid #f0a030; padding-bottom: 8px; display: inline-block; margin-bottom: 20px;">Post-Refi Cash Flow</h2>
+    <table class="summary-table">
+      <tbody>
+        <tr><td>New Monthly P&I</td><td id="brrrrNewPI">$0</td></tr>
+        <tr><td>New Monthly Cash Flow</td><td id="brrrrNewCashFlow">$0</td></tr>
+        <tr><td>New Annual Cash Flow</td><td id="brrrrNewAnnualCF">$0</td></tr>
+        <tr><td><strong>Adjusted CoC Return (on cash left)</strong></td><td id="brrrrAdjCoC"><strong>0.00%</strong></td></tr>
+        <tr><td>Post-Refi Principal Paydown (Yr 1)</td><td id="brrrrPrinPaydown">$0</td></tr>
+        <tr><td>Annual Appreciation (on ARV)</td><td id="brrrrAppreciation">$0</td></tr>
+        <tr><td><strong>Total Return on Cash Left</strong></td><td id="brrrrTotalReturn"><strong>0.00%</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  // --- Utility functions ---
+  function fmt(val) {
+    if (val < 0) return '($' + Math.abs(Math.round(val)).toLocaleString('en-US') + ')';
+    return '$' + Math.round(val).toLocaleString('en-US');
+  }
+
+  function fmtDec(val) {
+    if (val < 0) return '($' + Math.abs(val).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ')';
+    return '$' + val.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+
+  function fmtPct(val) {
+    return val.toFixed(2) + '%';
+  }
+
+  function getVal(id) {
+    return parseFloat(document.getElementById(id).value) || 0;
+  }
+
+  // --- Reno breakdown ---
+  function getRenoTotal() {
+    let total = 0;
+    document.querySelectorAll('#renoItems .reno-row input[type="number"]').forEach(input => {
+      total += parseFloat(input.value) || 0;
+    });
+    return total;
+  }
+
+  function addRenoRow() {
+    const container = document.getElementById('renoItems');
+    const row = document.createElement('div');
+    row.className = 'reno-row';
+    row.innerHTML = '<input type="text" placeholder="Item description">' +
+      '<input type="number" placeholder="Cost" value="0">' +
+      '<button class="reno-remove" onclick="removeRenoRow(this)">&times;</button>';
+    container.appendChild(row);
+    row.querySelector('input[type="number"]').addEventListener('input', calculate);
+  }
+
+  function removeRenoRow(btn) {
+    btn.closest('.reno-row').remove();
+    calculate();
+  }
+
+  // --- Monthly P&I ---
+  function calcMonthlyPI(principal, annualRate, years) {
+    if (principal <= 0 || annualRate <= 0 || years <= 0) return 0;
+    const r = annualRate / 100 / 12;
+    const n = years * 12;
+    return principal * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  }
+
+  // --- First year principal paydown ---
+  function calcFirstYearPrincipal(principal, annualRate, years) {
+    return calcYearPrincipal(principal, annualRate, years, 1);
+  }
+
+  // --- Principal paydown for a specific year ---
+  function calcYearPrincipal(principal, annualRate, years, targetYear) {
+    if (principal <= 0 || annualRate <= 0 || years <= 0) return 0;
+    const r = annualRate / 100 / 12;
+    const n = years * 12;
+    const pmt = principal * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+    let balance = principal;
+    // Fast-forward to start of target year
+    const startMonth = (targetYear - 1) * 12;
+    for (let i = 0; i < startMonth; i++) {
+      const interest = balance * r;
+      balance -= (pmt - interest);
+    }
+    // Sum principal paid in target year
+    let totalPrin = 0;
+    for (let i = 0; i < 12; i++) {
+      const interest = balance * r;
+      const prin = pmt - interest;
+      totalPrin += prin;
+      balance -= prin;
+    }
+    return totalPrin;
+  }
+
+  // --- Main calculation ---
+  function calculate() {
+    const purchasePrice = getVal('purchasePrice');
+    const downPct = getVal('downPaymentPct');
+    const rate = getVal('interestRate');
+    const term = getVal('loanTerm');
+    const reno = getRenoTotal();
+    const closing = getVal('closingCosts');
+    const sqft = getVal('sqft');
+    const rent = getVal('monthlyRent');
+    const reimburse = getVal('expenseReimburse');
+    const vacPct = getVal('vacancyPct');
+    const leasing = getVal('leasingCommission');
+    const taxes = getVal('propertyTaxes');
+    const ins = getVal('insurance');
+    const hoa = getVal('hoa');
+    const landscape = getVal('landscaping');
+    const maint = getVal('maintenance');
+    const mgmtPct = getVal('managementFeePct');
+    const appreciationPct = getVal('appreciationPct');
+    const rentGrowthPct = getVal('rentGrowthPct');
+    const year = getVal('projectionYear') || 1;
+
+    // Derived
+    const downPayment = purchasePrice * (downPct / 100);
+    const loanAmount = purchasePrice - downPayment;
+    const totalInvestment = purchasePrice + reno + closing;
+    const cashOutlay = downPayment + reno + closing;
+
+    // Year-adjusted values — rent grows at rentGrowthPct, property value at appreciationPct
+    const rentGrowthFactor = Math.pow(1 + rentGrowthPct / 100, year - 1);
+    const valueGrowthFactor = Math.pow(1 + appreciationPct / 100, year - 1);
+    const currentRent = rent * rentGrowthFactor;
+    const currentPropertyValue = purchasePrice * valueGrowthFactor;
+    const currentTaxes = taxes * valueGrowthFactor;
+    const currentInsurance = ins * valueGrowthFactor;
+    const mgmtFee = currentRent * (mgmtPct / 100);
+
+    // Income (using year-adjusted rent)
+    const vacancyMo = currentRent * (vacPct / 100);
+    const grossIncomeMo = currentRent + reimburse - vacancyMo;
+    const grossIncomeAnnual = grossIncomeMo * 12;
+
+    // Expenses (taxes and insurance grow, others stay flat)
+    const totalExpMo = leasing + currentTaxes + currentInsurance + hoa + landscape + maint + mgmtFee;
+    const totalExpAnnual = totalExpMo * 12;
+
+    // NOI
+    const noiMo = grossIncomeMo - totalExpMo;
+    const noiAnnual = noiMo * 12;
+
+    // Debt service
+    const monthlyPI = calcMonthlyPI(loanAmount, rate, term);
+    const annualPI = monthlyPI * 12;
+
+    // Cash flow
+    const revAfterLoanMo = noiMo - monthlyPI;
+    const revAfterLoanAnnual = revAfterLoanMo * 12;
+
+    // Principal paydown (for the specific year)
+    const prinPayYear = calcYearPrincipal(loanAmount, rate, term, year);
+    const prinPayMo = prinPayYear / 12;
+
+    // CoC after paydown
+    const cocAfterAnnual = revAfterLoanAnnual + prinPayYear;
+    const cocAfterMo = cocAfterAnnual / 12;
+
+    // Ratios
+    const capRate = purchasePrice > 0 ? (noiAnnual / purchasePrice) * 100 : 0;
+    const cashOnCash = cashOutlay > 0 ? (revAfterLoanAnnual / cashOutlay) * 100 : 0;
+    const returnOnImprov = totalInvestment > 0 ? (noiAnnual / totalInvestment) * 100 : 0;
+    const appreciationDollars = purchasePrice * (appreciationPct / 100);
+    const returnOnInvested = cashOutlay > 0 ? ((cocAfterAnnual + appreciationDollars) / cashOutlay) * 100 : 0;
+    const priceSqFt = sqft > 0 ? purchasePrice / sqft : 0;
+
+    // --- Update slider displays ---
+    document.getElementById('downPctDisplay').textContent = downPct + '%';
+    document.getElementById('yearDisplay').textContent = 'Year ' + year;
+
+    // --- KPI CARDS ---
+    document.getElementById('kpiPurchasePrice').textContent = fmt(purchasePrice);
+    document.getElementById('kpiDownPayment').textContent = fmt(downPayment);
+    document.getElementById('kpiTotalInvestment').textContent = fmt(totalInvestment);
+    document.getElementById('kpiGrossIncome').textContent = fmt(grossIncomeAnnual);
+    document.getElementById('kpiTotalExpenses').textContent = fmt(totalExpAnnual);
+    document.getElementById('kpiRenoCost').textContent = fmt(reno);
+    document.getElementById('renoTotal').textContent = fmt(reno);
+    document.getElementById('kpiNOI').textContent = fmt(noiAnnual);
+
+    const revEl = document.getElementById('kpiRevenueAfterLoan');
+    revEl.textContent = fmt(revAfterLoanAnnual);
+    revEl.className = 'kpi-value ' + (revAfterLoanAnnual < 0 ? 'negative' : 'positive');
+
+    document.getElementById('kpiROI').textContent = fmtPct(returnOnImprov);
+    document.getElementById('kpiCapRate').textContent = fmtPct(capRate);
+
+    const cocEl = document.getElementById('kpiCashOnCash');
+    cocEl.textContent = fmtPct(cashOnCash);
+    cocEl.className = 'kpi-value ' + (cashOnCash < 0 ? 'negative' : 'positive');
+    document.getElementById('kpiCashOnCashSub').textContent = fmt(revAfterLoanMo) + '/mo';
+
+    document.getElementById('kpiReturnInvested').textContent = fmtPct(returnOnInvested);
+
+    // --- INVESTMENT SUMMARY ---
+    document.getElementById('sumPP').textContent = fmt(purchasePrice);
+    document.getElementById('sumReno').textContent = fmt(reno);
+    document.getElementById('sumClosing').textContent = fmt(closing);
+    document.getElementById('sumTotalInvest').textContent = fmt(totalInvestment);
+    document.getElementById('sumLoan').textContent = fmt(loanAmount);
+    document.getElementById('sumDown').textContent = fmt(downPayment);
+    document.getElementById('sumCashOutlay').textContent = fmt(cashOutlay);
+    document.getElementById('sumPriceSqFt').textContent = fmtDec(priceSqFt);
+
+    // --- OPERATING DATA TABLE ---
+    const goi = grossIncomeAnnual;
+    function pctGOI(annual) {
+      return goi !== 0 ? fmtPct((annual / goi) * 100) : '0.00%';
+    }
+    function cocPct(annual) {
+      return cashOutlay !== 0 ? fmtPct((annual / cashOutlay) * 100) : '0.00%';
+    }
+
+    function row(label, mo, annual, pct, cls, tip) {
+      const mFmt = fmt(mo);
+      const aFmt = fmt(annual);
+      const mCls = mo < 0 ? ' class="negative"' : '';
+      const aCls = annual < 0 ? ' class="negative"' : '';
+      const tipHtml = tip ? ' title="' + tip + '"' : '';
+      const labelHtml = tip
+        ? '<span style="border-bottom:1px dashed #555;cursor:help;" title="' + tip + '">' + label + '</span>'
+        : label;
+      return '<tr class="' + (cls || '') + '"><td>' + labelHtml + '</td><td' + mCls + '>' + mFmt + '</td><td' + aCls + '>' + aFmt + '</td><td>' + pct + '</td></tr>';
+    }
+
+    let html = '';
+    html += row('Gross Rental Income', currentRent, currentRent * 12, pctGOI(currentRent * 12), '', 'Your base monthly rent, grown at ' + rentGrowthPct + '% per year from Year 1.');
+    html += row('Plus Expense Reimbursements', reimburse, reimburse * 12, pctGOI(reimburse * 12), '', 'Any expenses the tenant pays directly (e.g. utilities). Usually $0 for residential.');
+    html += row('Less Vacancy', -vacancyMo, -vacancyMo * 12, '-' + fmtPct(vacPct), '', 'Expected income lost to vacant periods. ' + vacPct + '% = ~' + Math.round(vacPct * 3.65) + ' days/year vacant.');
+    html += row('<strong>Gross Operating Income</strong>', grossIncomeMo, grossIncomeAnnual, '100.00%', 'bold-row', 'Rent + Reimbursements − Vacancy. The baseline for all % calculations in this table.');
+
+    html += row('Leasing Commission', -leasing, -leasing * 12, '-' + pctGOI(leasing * 12).replace('-',''), 'indent', 'Cost to find a new tenant (agent fee). Typically one month\'s rent per lease, amortized monthly.');
+    html += row('Property Taxes', -currentTaxes, -currentTaxes * 12, '-' + pctGOI(currentTaxes * 12).replace('-',''), 'indent', 'Monthly property tax. Grows at ' + appreciationPct + '% per year with property value.');
+    html += row('Insurance', -currentInsurance, -currentInsurance * 12, '-' + pctGOI(currentInsurance * 12).replace('-',''), 'indent', 'Landlord/hazard insurance. Grows at ' + appreciationPct + '% per year. Standard estimate: 0.35% of purchase price annually.');
+    html += row('HOA Dues', -hoa, -hoa * 12, '-' + pctGOI(hoa * 12).replace('-',''), 'indent', 'Homeowners Association monthly dues. Fixed — check with HOA for actual amount.');
+    html += row('Landscaping / Pool', -landscape, -landscape * 12, '-' + pctGOI(landscape * 12).replace('-',''), 'indent', 'Monthly cost for landscaping or pool maintenance if landlord-provided.');
+    html += row('Maintenance Reserve', -maint, -maint * 12, '-' + pctGOI(maint * 12).replace('-',''), 'indent', 'Monthly set-aside for repairs and upkeep. Conservative rule of thumb: 1% of purchase price annually.');
+    html += row('Management Fee', -mgmtFee, -mgmtFee * 12, '-' + pctGOI(mgmtFee * 12).replace('-',''), 'indent', 'Property manager fee: ' + mgmtPct + '% of collected rent. If self-managing, set to 0% — but factor in your time.');
+
+    html += row('<strong>Total Operating Expenses</strong>', -totalExpMo, -totalExpAnnual, '-' + pctGOI(totalExpAnnual).replace('-',''), 'subtotal', 'Sum of all operating expenses. Excludes mortgage (P&I). Typically 35–50% of gross income for residential rentals.');
+    html += row('<strong>Net Operating Income</strong>', noiMo, noiAnnual, pctGOI(noiAnnual), 'bold-row', 'NOI = Gross Operating Income − Total Operating Expenses. The property\'s earning power before debt. Used to calculate Cap Rate.');
+    html += row('Total Principal & Interest', -monthlyPI, -annualPI, '-' + pctGOI(annualPI).replace('-',''), '', 'Fixed monthly mortgage payment. Does not change over the loan term (for fixed-rate loans).');
+    html += row('<strong>Revenue After Loan</strong>', revAfterLoanMo, revAfterLoanAnnual, cocPct(revAfterLoanAnnual), 'bold-row', 'Your actual monthly cash flow after paying the mortgage. Negative = you\'re subsidizing the property out of pocket.');
+    html += row('Principal Paydown (Yr ' + year + ')', prinPayMo, prinPayYear, cocPct(prinPayYear), '', 'Equity built by paying down the loan balance in Year ' + year + '. Increases each year as more of each payment goes to principal.');
+    const appreciationMo = appreciationDollars / 12;
+    html += row('Appreciation (' + appreciationPct.toFixed(1) + '%)', appreciationMo, appreciationDollars, cocPct(appreciationDollars), '', 'Estimated annual increase in property value: ' + appreciationPct + '% × purchase price. Applied every year including Year 1. Adjust conservatively.');
+    const totalReturnAnnual = revAfterLoanAnnual + prinPayYear + appreciationDollars;
+    const totalReturnMo = totalReturnAnnual / 12;
+    html += row('<strong>Total Return on Invested $\'s</strong>', totalReturnMo, totalReturnAnnual, cocPct(totalReturnAnnual), 'bold-row', 'Full return: Cash Flow + Principal Paydown + Appreciation, divided by Cash Outlay. The complete picture of wealth creation including non-cash components.');
+
+    document.getElementById('opBody').innerHTML = html;
+
+    // --- BRRRR CALCULATIONS ---
+    const brrrrOn = document.getElementById('brrrrToggle').checked;
+    if (brrrrOn) {
+      const arv = getVal('arv');
+      const refiLtv = getVal('refiLtv');
+      const refiRate = getVal('refiRate');
+      const refiTerm = getVal('refiTerm');
+
+      const newLoanAmount = arv * (refiLtv / 100);
+      const cashRecouped = newLoanAmount - loanAmount;
+      const cashLeftInDeal = cashOutlay - Math.max(cashRecouped, 0);
+      const equityCaptured = arv - purchasePrice - reno;
+
+      // Post-refi debt service
+      const newMonthlyPI = calcMonthlyPI(newLoanAmount, refiRate, refiTerm);
+      const newCashFlowMo = noiMo - newMonthlyPI;
+      const newCashFlowAnnual = newCashFlowMo * 12;
+      const adjCoC = cashLeftInDeal > 0 ? (newCashFlowAnnual / cashLeftInDeal) * 100 : 0;
+
+      // Post-refi principal paydown
+      const refiPrinPayYear = calcFirstYearPrincipal(newLoanAmount, refiRate, refiTerm);
+
+      // Appreciation on ARV
+      const brrrrApprecDollars = arv * (appreciationPct / 100);
+
+      // Total return on cash left = (cash flow + principal paydown + appreciation) / cash left
+      const totalReturnOnCashLeft = cashLeftInDeal > 0 ? ((newCashFlowAnnual + refiPrinPayYear + brrrrApprecDollars) / cashLeftInDeal) * 100 : 0;
+
+      // Update BRRRR output
+      document.getElementById('brrrrArv').textContent = fmt(arv);
+      document.getElementById('brrrrNewLoan').textContent = fmt(newLoanAmount);
+      document.getElementById('brrrrOrigLoan').textContent = fmt(loanAmount);
+      document.getElementById('brrrrCashBack').textContent = fmt(Math.max(cashRecouped, 0));
+      document.getElementById('brrrrCashIn').textContent = fmt(cashOutlay);
+
+      const cashLeftEl = document.getElementById('brrrrCashLeft');
+      cashLeftEl.innerHTML = '<strong>' + fmt(cashLeftInDeal) + '</strong>';
+
+      document.getElementById('brrrrEquity').textContent = fmt(equityCaptured);
+      document.getElementById('brrrrNewPI').textContent = fmt(newMonthlyPI);
+
+      const newCfEl = document.getElementById('brrrrNewCashFlow');
+      newCfEl.textContent = fmt(newCashFlowMo);
+      newCfEl.style.color = newCashFlowMo < 0 ? '#e05050' : '#50c878';
+
+      const newAnnCfEl = document.getElementById('brrrrNewAnnualCF');
+      newAnnCfEl.textContent = fmt(newCashFlowAnnual);
+      newAnnCfEl.style.color = newCashFlowAnnual < 0 ? '#e05050' : '#50c878';
+
+      const adjCocEl = document.getElementById('brrrrAdjCoC');
+      adjCocEl.innerHTML = '<strong>' + fmtPct(adjCoC) + '</strong>';
+      adjCocEl.style.color = adjCoC < 0 ? '#e05050' : '#50c878';
+
+      document.getElementById('brrrrPrinPaydown').textContent = fmt(refiPrinPayYear);
+      document.getElementById('brrrrAppreciation').textContent = fmt(brrrrApprecDollars);
+
+      const totalRetEl = document.getElementById('brrrrTotalReturn');
+      totalRetEl.innerHTML = '<strong>' + fmtPct(totalReturnOnCashLeft) + '</strong>';
+      totalRetEl.style.color = totalReturnOnCashLeft < 0 ? '#e05050' : '#50c878';
+    }
+  }
+
+  // --- Load from URL parameters (Chrome extension integration) ---
+  function loadFromUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    if (!window.location.search || window.location.search.length < 2) return;
+
+    const fieldMap = {
+      address: 'propertyAddress',
+      purchasePrice: 'purchasePrice',
+      sqft: 'sqft',
+      propertyTaxes: 'propertyTaxes',
+      hoa: 'hoa',
+      monthlyRent: 'monthlyRent',
+      closingCosts: 'closingCosts',
+      insurance: 'insurance',
+      downPaymentPct: 'downPaymentPct',
+      interestRate: 'interestRate',
+      loanTerm: 'loanTerm',
+      vacancyPct: 'vacancyPct',
+      managementFeePct: 'managementFeePct',
+      maintenance: 'maintenance',
+      leasingCommission: 'leasingCommission',
+      appreciationPct: 'appreciationPct',
+      landscaping: 'landscaping',
+      expenseReimburse: 'expenseReimburse'
+    };
+
+    for (const [param, inputId] of Object.entries(fieldMap)) {
+      const value = params.get(param);
+      if (value !== null && value !== '') {
+        const el = document.getElementById(inputId);
+        if (el) el.value = decodeURIComponent(value);
+      }
+    }
+  }
+
+  // --- Event listeners ---
+  document.querySelectorAll('.inputs-section input').forEach(input => {
+    input.addEventListener('input', calculate);
+  });
+
+  // Also listen on reno number inputs specifically
+  document.querySelectorAll('#renoItems input[type="number"]').forEach(input => {
+    input.addEventListener('input', calculate);
+  });
+
+  // BRRRR toggle
+  document.getElementById('brrrrToggle').addEventListener('change', function() {
+    const sections = document.querySelectorAll('.brrrr-section');
+    sections.forEach(s => {
+      s.classList.toggle('active', this.checked);
+    });
+    calculate();
+  });
+
+  // Load URL params (if opened from Chrome extension)
+  loadFromUrlParams();
+
+  // Initial run
+  calculate();
+
+  // Register service worker for offline support
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+
+</body>
+</html>

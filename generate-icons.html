@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head><title>Generate PWA Icons</title></head>
+<body style="background:#333;color:#fff;font-family:sans-serif;padding:40px;">
+<h2>PWA Icon Generator</h2>
+<p>Right-click each image below and "Save Image As" into the <code>tools/pwa/</code> folder.</p>
+<h3>icon-192.png</h3>
+<canvas id="c192" width="192" height="192"></canvas>
+<h3>icon-512.png</h3>
+<canvas id="c512" width="512" height="512"></canvas>
+<script>
+function drawIcon(canvas) {
+  const ctx = canvas.getContext('2d');
+  const s = canvas.width;
+  const pad = s * 0.1;
+
+  // Background
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, s, s, s * 0.15);
+  ctx.fill();
+
+  // House body
+  ctx.fillStyle = '#f0a030';
+  ctx.beginPath();
+  ctx.moveTo(s * 0.5, s * 0.18);   // roof peak
+  ctx.lineTo(s * 0.82, s * 0.45);  // roof right
+  ctx.lineTo(s * 0.82, s * 0.82);  // bottom right
+  ctx.lineTo(s * 0.18, s * 0.82);  // bottom left
+  ctx.lineTo(s * 0.18, s * 0.45);  // roof left
+  ctx.closePath();
+  ctx.fill();
+
+  // Dollar sign
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = 'bold ' + (s * 0.32) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('$', s * 0.5, s * 0.58);
+
+  // Small chart bars at bottom
+  ctx.fillStyle = '#50c878';
+  ctx.fillRect(s * 0.25, s * 0.72, s * 0.08, s * 0.06);
+  ctx.fillRect(s * 0.36, s * 0.68, s * 0.08, s * 0.10);
+  ctx.fillRect(s * 0.47, s * 0.64, s * 0.08, s * 0.14);
+  ctx.fillStyle = '#e05050';
+  ctx.fillRect(s * 0.58, s * 0.70, s * 0.08, s * 0.08);
+  ctx.fillStyle = '#50c878';
+  ctx.fillRect(s * 0.69, s * 0.62, s * 0.08, s * 0.16);
+}
+drawIcon(document.getElementById('c192'));
+drawIcon(document.getElementById('c512'));
+</script>
+</body>
+</html>
